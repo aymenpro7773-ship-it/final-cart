@@ -1,0 +1,424 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Connect Ultra Max - Pro V15</title>
+    <style>
+@font-face { font-family: 'Arial'; src: url('Arial.ttf'); }
+* { font-family: 'Arial', sans-serif !important; }
+        :root { --p: #a855f7; --s: #6b21a8; --bg: #020617; --txt: #f8fafc; --card: rgba(30,41,59,0.7); --success: #22c55e; }
+        .light-mode { --p: #7c3aed; --s: #4c1d95; --bg: #f1f5f9; --txt: #1e293b; --card: #ffffff; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; transition: 0.3s; }
+        body { background: var(--bg); color: var(--txt); margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+
+        #lock-screen { position: fixed; inset: 0; z-index: 10000; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .finger-print { width: 120px; height: 120px; border: 3px solid var(--p); border-radius: 35px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 20px var(--p); animation: pulse 2s infinite; }
+        
+        header { padding: 15px; background: var(--card); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); }
+        .main-container { height: calc(100vh - 140px); overflow-y: auto; padding: 15px; }
+        .page { display: none; animation: slideUp 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass { background: var(--card); border-radius: 20px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); }
+        input, select, textarea { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--p); padding: 12px; border-radius: 12px; color: var(--txt); margin-bottom: 10px; font-family: inherit; }
+        .btn { background: linear-gradient(135deg, var(--p), var(--s)); color: white; border: none; padding: 14px; border-radius: 12px; width: 100%; font-weight: bold; cursor: pointer; }
+        
+        .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+        .cat-btn { padding: 10px; border: 1px solid var(--p); border-radius: 10px; text-align: center; font-size: 12px; cursor: pointer; background: rgba(0,0,0,0.1); }
+        .cat-btn.active { background: var(--p); color: white; box-shadow: 0 0 10px var(--p); }
+
+        nav { position: fixed; bottom: 0; width: 100%; height: 75px; background: var(--card); display: flex; border-top: 1px solid rgba(255,255,255,0.1); z-index: 999; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #64748b; cursor: pointer; }
+        .nav-item.active { color: var(--p); font-weight: bold; }
+
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: gray; }
+        .status-on { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        
+        .archive-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+        .del-btn { background: #ef4444; color: white; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+        .fav-pill { background: var(--p); padding: 5px 12px; border-radius: 20px; font-size: 11px; cursor: pointer; margin-left: 5px; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen" onclick="unlock()">
+        <div class="finger-print">
+            <svg width="60" height="60" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        </div>
+        <h2 id="display-net-name" style="color: var(--p); margin-top: 20px;">CONNECT ULTRA</h2>
+        <p>انقر للبصمة والدخول</p>
+    </div>
+
+    <header>
+        <div onclick="toggleMenu()" style="cursor:pointer; font-size: 25px;">☰</div>
+        <div style="text-align: center;">
+            <b id="header-net-name" style="color: var(--p);">ULTRA MAX PRO</b>
+            <div style="font-size: 9px;"><span id="auto-dot" class="status-dot"></span> الأتمتة: <span id="auto-lbl">موقوف</span></div>
+        </div>
+        <div onclick="showPage('admin')" style="cursor:pointer; font-size: 22px;">⚙️</div>
+    </header>
+
+    <div class="main-container">
+        
+        <div id="dash" class="page active">
+            <div class="cat-grid" id="stat-cards"></div>
+            <div class="glass">
+                <h4>📊 سجل المبيعات والعمليات</h4>
+                <div id="sales-log" style="font-size: 11px; max-height: 250px; overflow-y: auto;"></div>
+            </div>
+        </div>
+
+        <div id="manual" class="page">
+            <div class="glass">
+                <label>رقم العميل</label>
+                <div style="display:flex; gap:5px">
+                    <input type="text" id="target-num" placeholder="7xxxxxxxx">
+                    <button class="btn" style="width:50px" onclick="pickContact()">👤</button>
+                    <button class="btn" style="width:50px" onclick="addFav()">⭐</button>
+                </div>
+                <div id="fav-bar" style="display:flex; gap:5px; overflow-x:auto; margin-bottom:10px; padding:5px;"></div>
+                
+                <label>فئة الكرت</label>
+                <div class="cat-grid" id="manual-cats">
+                    </div>
+
+                <label>عدد الكروت</label>
+                <select id="send-count">
+                    <option value="1">كرت واحد</option>
+                    <option value="2">كرتين (2)</option>
+                    <option value="3">ثلاثة كروت (3)</option>
+                </select>
+                
+                <button class="btn" onclick="actionSend('direct')" style="background:#16a34a; margin-bottom:8px">إرسال SMS ✉️</button>
+                <button class="btn" onclick="actionSend('wa')" style="background:#2563eb">إرسال واتساب 🟢</button>
+            </div>
+        </div>
+
+        <div id="admin" class="page">
+            <div class="glass">
+                <h4>📥 إضافة مخزون</h4>
+                <select id="add-cat-sel" onchange="updateTplView()">
+                    </select>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:5px">
+                    <button class="btn" onclick="document.getElementById('file-in').click()" style="font-size:10px">TXT/PDF</button>
+                    <button class="btn" onclick="document.getElementById('cam-in').click()" style="font-size:10px">تصوير</button>
+                    <button class="btn" onclick="manualAdd()" style="font-size:10px">يدوي</button>
+                </div>
+                <input type="file" id="file-in" hidden onchange="importFile(this)">
+                <input type="file" id="cam-in" hidden capture="camera" accept="image/*">
+            </div>
+            
+            <div class="glass">
+                <h4>🤖 إعدادات الأتمتة</h4>
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px">
+                    <span>حالة الرد التلقائي (Jaip)</span>
+                    <button class="btn" id="auto-toggle" style="width:80px; padding:5px;" onclick="toggleAuto()">تشغيل</button>
+                </div>
+                <label>قالب الرسالة (للفئة المختارة أعلاه)</label>
+                <textarea id="tpl-box" rows="2" placeholder="اكتب القالب هنا.. استخدم {code}"></textarea>
+                <button class="btn" onclick="saveTpl()">حفظ القالب</button>
+            </div>
+        </div>
+
+        <div id="archive" class="page">
+            <div class="glass">
+                <h4>📦 إدارة الكروت المضافة</h4>
+                <div id="archive-list" style="max-height: 400px; overflow-y: auto;"></div>
+                <button class="btn" onclick="clearData()" style="background:#dc2626; margin-top:20px">تصفير النظام بالكامل</button>
+            </div>
+        </div>
+
+    </div>
+
+   <nav>
+    <div class="nav-item active" onclick="showPage('dash', this)">📊<br>التقارير</div>
+    <div class="nav-item" onclick="showPage('manual', this)">⚡<br>الإرسال</div>
+    
+    <div onclick="showPage('manual')" style="flex: 1; display: flex; justify-content: center; align-items: center; position: relative; top: -15px;">
+        <div style="width: 55px; height: 55px; background: linear-gradient(135deg, var(--p), var(--s)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; color: white; box-shadow: 0 4px 15px var(--p); border: 4px solid var(--bg);">+</div>
+    </div>
+
+    <div class="nav-item" onclick="showPage('admin', this)">🛠️<br>الإدارة</div>
+    <div class="nav-item" onclick="showPage('archive', this)">📂<br>الأرشيف</div>
+</nav>
+
+    <script>
+        // دمج البيانات الأساسية مع نظام الفئات الجديد
+        let db = JSON.parse(localStorage.getItem('ultra_v15_db')) || {
+            netName: "CONNECT ULTRA",
+            codes: [], sales: [], favs: [], auto: false, theme: 'dark',
+            cats: [100, 200, 300, 500, 1000, 2000],
+            tpls: {"100":"كود 100: {code}", "200":"كود 200: {code}", "300":"كود 300: {code}", "500":"كود 500: {code}", "1000":"كود 1000: {code}", "2000":"كود 2000: {code}"}
+        };
+        let currentCat = 100;
+
+        function unlock() { document.getElementById('lock-screen').style.display = 'none'; init(); }
+
+        function init() {
+            if(db.theme === 'light') document.body.classList.add('light-mode');
+            document.getElementById('header-net-name').innerText = db.netName;
+            document.getElementById('display-net-name').innerText = db.netName;
+            renderAll();
+        }
+
+        function renderAll() {
+            renderStats();
+            renderFavs();
+            renderArchiveList();
+            updateAutoUI();
+            renderCategories();
+        }
+
+        // --- نظام الفئات والديناميكية ---
+        function renderCategories() {
+            // تحديث أزرار الإرسال
+            const grid = document.getElementById('manual-cats');
+            grid.innerHTML = db.cats.map(c => `
+                <div class="cat-btn ${currentCat == c ? 'active' : ''}" onclick="setCat(${c}, this)">${c}</div>
+            `).join('');
+
+            // تحديث قائمة الإدارة
+            const sel = document.getElementById('add-cat-sel');
+            sel.innerHTML = db.cats.map(c => `<option value="${c}">فئة ${c}</option>`).join('');
+            updateTplView();
+        }
+
+        function setCat(c, el) {
+            currentCat = c;
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            if(el) el.classList.add('active');
+            updateTplView();
+            renderStats();
+        }
+
+        function addNewCategory() {
+            const newCat = prompt("أدخل قيمة الفئة الجديدة (أرقام فقط):");
+            if (newCat && !db.cats.includes(parseInt(newCat))) {
+                db.cats.push(parseInt(newCat));
+                db.tpls[newCat] = `كود فئة ${newCat}: {code}`;
+                save(); 
+                renderCategories();
+                alert("تم إضافة الفئة بنجاح");
+            }
+        }
+
+        // --- القائمة الجانبية (ثلاث شرطات) ---
+        function toggleMenu() {
+            let menu = document.getElementById('side-menu');
+            if(menu) { menu.remove(); return; }
+            const menuHTML = `
+                <div id="side-menu" style="position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:20000; display:flex;">
+                    <div style="width:260px; background:var(--bg); height:100%; padding:20px; border-left:2px solid var(--p);">
+                        <h3 style="color:var(--p)">⚙️ خيارات متقدمة</h3>
+                        <button class="btn" onclick="addNewCategory(); closeMenu()" style="margin-bottom:10px">➕ إضافة فئة جديدة</button>
+                        <button class="btn" onclick="editNetworkInfo(); closeMenu()" style="margin-bottom:10px">🏢 تغيير اسم الشبكة</button>
+                        <button class="btn" onclick="toggleTheme(); closeMenu()" style="margin-bottom:10px">🌓 تبديل الوضع</button>
+                        <hr style="border:0; border-top:1px solid #333; margin:20px 0;">
+                        <button class="btn" onclick="closeMenu()" style="background:#444">إغلاق</button>
+                    </div>
+                    <div style="flex:1" onclick="closeMenu()"></div>
+                </div>`;
+            document.body.insertAdjacentHTML('beforeend', menuHTML);
+        }
+        function closeMenu() { document.getElementById('side-menu')?.remove(); }
+
+        function editNetworkInfo() {
+            const n = prompt("اسم الشبكة الجديد:", db.netName);
+            if(n) { db.netName = n; save(); location.reload(); }
+        }
+
+        // --- نظام الأسماء (Contact Picker) ---
+        async function pickContact() {
+            if ('contacts' in navigator) {
+                try {
+                    const contacts = await navigator.contacts.select(['tel'], {multiple: false});
+                    if (contacts.length > 0) {
+                        let num = contacts[0].tel[0].replace(/\s/g, '').replace('+967', '');
+                        document.getElementById('target-num').value = num;
+                    }
+                } catch (e) { alert("يرجى تفعيل صلاحية الأسماء"); }
+            } else { alert("استخدم متصفح يدعم اختيار الأسماء"); }
+        }
+
+        // --- الأتمتة والوظائف الأساسية ---
+        function showPage(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(el) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                el.classList.add('active');
+            }
+            updateTplView();
+        }
+
+        function updateTplView() {
+            const cat = document.getElementById('add-cat-sel').value;
+            document.getElementById('tpl-box').value = db.tpls[cat] || "";
+        }
+
+        function toggleAuto() {
+            db.auto = !db.auto;
+            save(); updateAutoUI();
+        }
+
+        function updateAutoUI() {
+            const dot = document.getElementById('auto-dot');
+            const lbl = document.getElementById('auto-lbl');
+            const btn = document.getElementById('auto-toggle');
+            if(!dot) return;
+            dot.className = db.auto ? "status-dot status-on" : "status-dot";
+            lbl.innerText = db.auto ? "نشط" : "موقوف";
+            btn.innerText = db.auto ? "إيقاف" : "تشغيل";
+        }
+
+        function actionSend(type) {
+            const numField = document.getElementById('target-num').value;
+            const num = numField.match(/7\d{8}/);
+            const count = parseInt(document.getElementById('send-count').value);
+            if(!num) return alert("الرقم غير صحيح");
+            
+            let available = db.codes.filter(c => c.cat == currentCat && !c.used);
+            if(available.length < count) return alert("المخزون لا يكفي!");
+
+            let selectedCodes = [];
+            for(let i=0; i<count; i++) {
+                let item = available[i];
+                item.used = true;
+                selectedCodes.push(item.code);
+                db.sales.push({num: num[0], cat: currentCat, code: item.code, time: new Date().toLocaleTimeString()});
+            }
+            
+            save(); renderAll();
+
+            const finalCodeString = selectedCodes.join(" | ");
+            const msg = encodeURIComponent(db.tpls[currentCat].replace("{code}", finalCodeString));
+            if(type === 'wa') window.location.href = `whatsapp://send?phone=967${num[0]}&text=${msg}`;
+            else window.location.href = `sms:${num[0]}?body=${msg}`;
+        }
+
+        function renderStats() {
+            document.getElementById('stat-cards').innerHTML = db.cats.map(c => `
+                <div class="glass" style="margin-bottom:0; padding:10px; text-align:center; border: 1px solid ${currentCat==c?'var(--p)':'transparent'}">
+                    <small>${c}</small><br><b>${db.codes.filter(x => x.cat == c && !x.used).length}</b>
+                </div>`).join('');
+            
+            document.getElementById('sales-log').innerHTML = db.sales.slice(-15).reverse().map(s => `
+                <div style="border-bottom:1px solid rgba(255,255,255,0.05); padding:5px;">${s.num} | فئة ${s.cat} | ${s.time}</div>`).join('');
+        }
+
+        function renderArchiveList() {
+            const container = document.getElementById('archive-list');
+            if(!container) return;
+            container.innerHTML = db.codes.map(c => `
+                <div class="archive-item">
+                    <span><b>${c.cat}</b>: ${c.code} <small>(${c.used ? '🔴' : '🟢'})</small></span>
+                    <button class="del-btn" onclick="deleteCode(${c.id})">حذف</button>
+                </div>`).join('');
+        }
+
+        function deleteCode(id) {
+            db.codes = db.codes.filter(c => c.id !== id);
+            save(); renderAll();
+        }
+
+        function importFile(input) {
+            const cat = document.getElementById('add-cat-sel').value;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const lines = e.target.result.split('\n').filter(l => l.trim());
+                lines.forEach(l => {
+                    db.codes.push({id: Date.now()+Math.random(), cat: parseInt(cat), code: l.trim(), used: false});
+                });
+                save(); renderAll();
+                alert(`تم استيراد ${lines.length} كود`);
+            };
+            reader.readAsText(input.files[0]);
+        }
+
+        function manualAdd() {
+            const cat = document.getElementById('add-cat-sel').value;
+            const code = prompt(`أدخل كود فئة ${cat} يدوياً:`);
+            if(code) {
+                db.codes.push({id: Date.now(), cat: parseInt(cat), code: code.trim(), used: false});
+                save(); renderAll();
+            }
+        }
+
+        function addFav() {
+            const num = document.getElementById('target-num').value;
+            if(num && !db.favs.includes(num)) {
+                db.favs.push(num); save(); renderFavs();
+            }
+        }
+
+        function renderFavs() {
+            document.getElementById('fav-bar').innerHTML = db.favs.map(f => `
+                <div onclick="document.getElementById('target-num').value='${f}'" class="fav-pill">${f}</div>`).join('');
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            db.theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
+            save();
+        }
+
+        function saveTpl() {
+            const cat = document.getElementById('add-cat-sel').value;
+            db.tpls[cat] = document.getElementById('tpl-box').value;
+            save(); alert("تم حفظ القالب");
+        }
+
+        function save() { localStorage.setItem('ultra_v15_db', JSON.stringify(db)); }
+        function clearData() { if(confirm("حذف كل شيء؟")) { localStorage.clear(); location.reload(); } }
+
+        // محرك الأتمتة المصلح
+        window.addEventListener('load', () => {
+            if(db.auto) console.log("محرك Jaip جاهز للعمل...");
+        });
+// دالة تبديل الحالة الموحدة
+function toggleAuto() {
+    db.auto = !db.auto;
+    save();
+    updateAutoUI(); // تحديث فوري لكل الواجهات
+    
+    if(db.auto) {
+        showNotification("نظام الأتمتة نشط الآن في الخلفية");
+    }
+}
+
+// دالة التحديث الشامل (تربط الهيدر بصفحة الإدارة)
+function updateAutoUI() {
+    const isRunning = db.auto;
+    
+    // 1. تحديث الهيدر (فوق)
+    const dot = document.getElementById('auto-dot');
+    const lbl = document.getElementById('auto-lbl');
+    if(dot) dot.className = isRunning ? "status-dot status-on" : "status-dot";
+    if(lbl) {
+        lbl.innerText = isRunning ? "تشغيل" : "موقوف";
+        lbl.style.color = isRunning ? "#22c55e" : "gray";
+    }
+
+    // 2. تحديث الزر في صفحة الإدارة
+    const btn = document.getElementById('auto-toggle');
+    if(btn) {
+        btn.innerText = isRunning ? "إيقاف الأتمتة" : "تشغيل الأتمتة";
+        btn.style.background = isRunning ? "#dc2626" : "linear-gradient(135deg, var(--p), var(--s))";
+    }
+    
+    console.log("حالة النظام الحالية:", isRunning ? "متصل" : "منفصل");
+}
+
+// دالة إضافية للتنبيه (تظهر داخل التطبيق)
+function showNotification(msg) {
+    const notifyHTML = `<div id="pop-notify" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); background:var(--p); color:white; padding:10px 20px; border-radius:10px; z-index:30000; box-shadow:0 5px 15px rgba(0,0,0,0.3)">${msg}</div>`;
+    document.body.insertAdjacentHTML('beforeend', notifyHTML);
+    setTimeout(() => document.getElementById('pop-notify')?.remove(), 3000);
+}
+    </script>
+</body>
+</html>
